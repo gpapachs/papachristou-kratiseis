@@ -14,7 +14,7 @@ header .sp{flex:1}
 button{font:inherit;border:1px solid var(--line);background:var(--surface2);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer}
 button.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
 button:disabled{opacity:.5;cursor:default}
-input{font:inherit;background:var(--surface);border:1px solid var(--line);color:var(--ink);padding:8px 10px;border-radius:9px}
+input,select{font:inherit;background:var(--surface);border:1px solid var(--line);color:var(--ink);padding:8px 10px;border-radius:9px}
 .wrap{max-width:1100px;margin:0 auto;padding:18px 20px}
 .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
 .controls label{color:var(--muted);font-size:13px}
@@ -75,6 +75,10 @@ td.gross,th.gross{background:rgba(59,130,246,.06)}
   table.exp th:nth-child(6),table.exp td:nth-child(6){display:none}
   /* summary: hide "Μικτά έσοδα" on phones to save width */
   table.sum th:nth-child(4),table.sum td:nth-child(4){display:none}
+  /* suppliers: drop #, ΑΦΜ, ΦΠΑ on phones */
+  table.sup th:nth-child(1),table.sup td:nth-child(1),
+  table.sup th:nth-child(3),table.sup td:nth-child(3),
+  table.sup th:nth-child(6),table.sup td:nth-child(6){display:none}
 }
 /* login */
 #login{max-width:360px;margin:12vh auto;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:26px}
@@ -131,12 +135,20 @@ td.gross,th.gross{background:rgba(59,130,246,.06)}
     <div class="tabs">
       <button id="tabSum" class="on">Μηνιαία σύνοψη</button>
       <button id="tabExp">Τιμολόγια εξόδων (<span id="nExp">0</span>)</button>
+      <button id="tabSup">Αγορές/προμηθευτή</button>
     </div>
     <div class="subtools" id="expTools">
       <input type="text" id="expQ" placeholder="🔍 Αναζήτηση προμηθευτή ή ΑΦΜ…">
       <label>Από</label><input type="date" id="expFrom">
       <label>Έως</label><input type="date" id="expTo">
       <button id="expClear">Καθαρισμός</button>
+    </div>
+    <div class="subtools" id="supTools">
+      <label>Ανάλυση</label>
+      <select id="supGran"><option value="month">Μηνιαία</option><option value="week">Εβδομαδιαία</option></select>
+      <label>Περίοδος</label>
+      <select id="supPeriod"></select>
+      <button id="supCsv">⬇ CSV</button>
     </div>
     <div class="tablebox">
       <table>
@@ -227,6 +239,19 @@ document.getElementById('syncExp').onclick = async () => {
 };
 document.getElementById('tabSum').onclick = () => { tab='sum'; setTabs(); renderTable(); };
 document.getElementById('tabExp').onclick = () => { tab='exp'; setTabs(); renderTable(); };
+document.getElementById('tabSup').onclick = () => { tab='sup'; setTabs(); rebuildSupPeriods(); renderTable(); };
+document.getElementById('supGran').onchange = () => { rebuildSupPeriods(); renderTable(); };
+document.getElementById('supPeriod').onchange = () => renderTable();
+document.getElementById('supCsv').onclick = () => {
+  const per=document.getElementById('supPeriod').value||'all';
+  const rows=supplierRows();
+  const head=['Προμηθευτης','ΑΦΜ','Τιμολογια','Καθαρο','ΦΠΑ','Συνολο'];
+  const body=rows.map(r=>[r.name,r.vat,r.n,r.net.toFixed(2),r.vat_.toFixed(2),r.gross.toFixed(2)]);
+  const csv=[head,...body].map(a=>a.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(';')).join('\r\n');
+  const blob=new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='agores_promithefti_'+(per==='all'?'olo':per)+'.csv'; a.click();
+};
 ['expQ','expFrom','expTo'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{ if(tab==='exp') renderTable(); }));
 document.getElementById('expClear').onclick = () => { document.getElementById('expQ').value=''; document.getElementById('expFrom').value=''; document.getElementById('expTo').value=''; renderTable(); };
 document.getElementById('tbody').addEventListener('click', (e) => {
@@ -265,7 +290,37 @@ function renderQuarters(){
 function setTabs(){
   document.getElementById('tabSum').classList.toggle('on',tab==='sum');
   document.getElementById('tabExp').classList.toggle('on',tab==='exp');
+  document.getElementById('tabSup').classList.toggle('on',tab==='sup');
   document.getElementById('expTools').classList.toggle('on',tab==='exp');
+  document.getElementById('supTools').classList.toggle('on',tab==='sup');
+}
+// ISO week key, e.g. "2026-W05"
+function isoWeek(ds){
+  const d=new Date(ds+'T00:00:00Z'); const day=(d.getUTCDay()+6)%7; d.setUTCDate(d.getUTCDate()-day+3);
+  const firstThu=new Date(Date.UTC(d.getUTCFullYear(),0,4)); const fday=(firstThu.getUTCDay()+6)%7; firstThu.setUTCDate(firstThu.getUTCDate()-fday+3);
+  const wk=1+Math.round((d-firstThu)/(7*864e5));
+  return d.getUTCFullYear()+'-W'+String(wk).padStart(2,'0');
+}
+function periodKey(ds){ return document.getElementById('supGran').value==='week' ? isoWeek(ds) : (ds||'').slice(0,7); }
+function periodLabel(k){
+  if(k==='all') return 'Όλο το διάστημα';
+  if(k.includes('-W')){ const [y,w]=k.split('-W'); return 'Εβδ. '+w+'/'+y; }
+  return k;
+}
+function rebuildSupPeriods(){
+  const sel=document.getElementById('supPeriod'); const prev=sel.value;
+  const keys=[...new Set(expenses.map(x=>periodKey(x.issue_date||'')).filter(Boolean))].sort().reverse();
+  sel.innerHTML='<option value="all">Όλο το διάστημα</option>'+keys.map(k=>`<option value="${k}">${periodLabel(k)}</option>`).join('');
+  if(prev && [...sel.options].some(o=>o.value===prev)) sel.value=prev;
+}
+function supplierRows(){
+  const per=document.getElementById('supPeriod').value||'all';
+  const rows=expenses.filter(x=> per==='all' || periodKey(x.issue_date||'')===per);
+  const m={};
+  rows.forEach(x=>{ const key=(x.supplier_vat||'')+'|'+(x.supplier_name||'—');
+    const o=m[key]=m[key]||{name:x.supplier_name||'—',vat:x.supplier_vat||'',n:0,net:0,vat_:0,gross:0};
+    o.n++; o.net+=+x.net||0; o.vat_+=+x.vat||0; o.gross+=+x.gross||0; });
+  return Object.values(m).sort((a,b)=>b.net-a.net);
 }
 function filteredExpenses(){
   const q=(document.getElementById('expQ').value||'').trim().toLowerCase();
@@ -298,7 +353,16 @@ function drawChart(){
 function renderTable(){
   const thead=document.getElementById('thead'), tbody=document.getElementById('tbody');
   const tableEl=thead.parentElement;
-  tableEl.className = (tab==='exp' ? 'fixed exp' : 'sum');
+  tableEl.className = (tab==='exp' ? 'fixed exp' : tab==='sup' ? 'sup' : 'sum');
+  if(tab==='sup'){
+    const rows=supplierRows();
+    const t={n:0,net:0,vat_:0,gross:0}; rows.forEach(r=>{t.n+=r.n;t.net+=r.net;t.vat_+=r.vat_;t.gross+=r.gross;});
+    thead.innerHTML='<tr><th>#</th><th>Προμηθευτής</th><th>ΑΦΜ</th><th class="r">Τιμ.</th><th class="r">Καθαρό</th><th class="r">ΦΠΑ</th><th class="r">Σύνολο</th></tr>';
+    tbody.innerHTML=rows.map((r,i)=>`<tr><td class="muted">${i+1}</td><td class="wrap">${r.name}</td><td class="muted">${r.vat}</td><td class="r muted">${r.n}</td><td class="r">${eur(r.net)}</td><td class="r muted">${eur(r.vat_)}</td><td class="r">${eur(r.gross)}</td></tr>`).join('')
+      +(rows.length?`<tr><td></td><td class="wrap"><strong>Σύνολο (${rows.length} προμηθευτές)</strong></td><td></td><td class="r"><strong>${t.n}</strong></td><td class="r"><strong>${eur(t.net)}</strong></td><td class="r"><strong>${eur(t.vat_)}</strong></td><td class="r"><strong>${eur(t.gross)}</strong></td></tr>`:'');
+    if(!rows.length) tbody.innerHTML='<tr><td colspan=7 class="muted" style="padding:20px">Καμία αγορά για την περίοδο</td></tr>';
+    return;
+  }
   if(tab==='exp'){
     const rows=filteredExpenses();
     document.getElementById('nExp').textContent=rows.length;
