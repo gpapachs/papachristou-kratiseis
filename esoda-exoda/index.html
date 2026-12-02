@@ -145,7 +145,7 @@ td.gross,th.gross{background:rgba(59,130,246,.06)}
     </div>
     <div class="subtools" id="supTools">
       <label>Ανάλυση</label>
-      <select id="supGran"><option value="month">Μηνιαία</option><option value="week">Εβδομαδιαία</option></select>
+      <select id="supGran"><option value="month">Μηνιαία</option><option value="week">Εβδομαδιαία</option><option value="year">Ετήσια</option></select>
       <label>Περίοδος</label>
       <select id="supPeriod"></select>
       <button id="supCsv">⬇ CSV</button>
@@ -166,7 +166,7 @@ td.gross,th.gross{background:rgba(59,130,246,.06)}
 const eur = (n) => (Number(n)||0).toLocaleString('el-GR',{style:'currency',currency:'EUR'});
 const cfg = window.KDS_CONFIG;
 const DEMO = !cfg || !cfg.SUPABASE_URL || cfg.SUPABASE_URL.includes('YOUR-');
-let sb = null, daily = [], expenses = [], tab = 'sum', chart = null, expanded = new Set();
+let sb = null, daily = [], expenses = [], tab = 'sum', chart = null, expanded = new Set(), supData = [];
 
 // default date range: current year
 const now = new Date();
@@ -239,18 +239,18 @@ document.getElementById('syncExp').onclick = async () => {
 };
 document.getElementById('tabSum').onclick = () => { tab='sum'; setTabs(); renderTable(); };
 document.getElementById('tabExp').onclick = () => { tab='exp'; setTabs(); renderTable(); };
-document.getElementById('tabSup').onclick = () => { tab='sup'; setTabs(); rebuildSupPeriods(); renderTable(); };
-document.getElementById('supGran').onchange = () => { rebuildSupPeriods(); renderTable(); };
-document.getElementById('supPeriod').onchange = () => renderTable();
+document.getElementById('tabSup').onclick = () => { tab='sup'; setTabs(); if(!document.getElementById('supPeriod').options.length) rebuildSupPeriods(); loadSupplierData(); };
+document.getElementById('supGran').onchange = () => { rebuildSupPeriods(); loadSupplierData(); };
+document.getElementById('supPeriod').onchange = () => loadSupplierData();
 document.getElementById('supCsv').onclick = () => {
-  const per=document.getElementById('supPeriod').value||'all';
+  const sel=document.getElementById('supPeriod'); const tag=((sel.value||'').split('|')[0])||'period';
   const rows=supplierRows();
   const head=['Προμηθευτης','ΑΦΜ','Τιμολογια','Καθαρο','ΦΠΑ','Συνολο'];
   const body=rows.map(r=>[r.name,r.vat,r.n,r.net.toFixed(2),r.vat_.toFixed(2),r.gross.toFixed(2)]);
   const csv=[head,...body].map(a=>a.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(';')).join('\r\n');
   const blob=new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
-  a.download='agores_promithefti_'+(per==='all'?'olo':per)+'.csv'; a.click();
+  a.download='agores_promithefti_'+tag+'.csv'; a.click();
 };
 ['expQ','expFrom','expTo'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{ if(tab==='exp') renderTable(); }));
 document.getElementById('expClear').onclick = () => { document.getElementById('expQ').value=''; document.getElementById('expFrom').value=''; document.getElementById('expTo').value=''; renderTable(); };
@@ -294,30 +294,43 @@ function setTabs(){
   document.getElementById('expTools').classList.toggle('on',tab==='exp');
   document.getElementById('supTools').classList.toggle('on',tab==='sup');
 }
-// ISO week key, e.g. "2026-W05"
-function isoWeek(ds){
-  const d=new Date(ds+'T00:00:00Z'); const day=(d.getUTCDay()+6)%7; d.setUTCDate(d.getUTCDate()-day+3);
-  const firstThu=new Date(Date.UTC(d.getUTCFullYear(),0,4)); const fday=(firstThu.getUTCDay()+6)%7; firstThu.setUTCDate(firstThu.getUTCDate()-fday+3);
-  const wk=1+Math.round((d-firstThu)/(7*864e5));
-  return d.getUTCFullYear()+'-W'+String(wk).padStart(2,'0');
-}
-function periodKey(ds){ return document.getElementById('supGran').value==='week' ? isoWeek(ds) : (ds||'').slice(0,7); }
-function periodLabel(k){
-  if(k==='all') return 'Όλο το διάστημα';
-  if(k.includes('-W')){ const [y,w]=k.split('-W'); return 'Εβδ. '+w+'/'+y; }
-  return k;
-}
+// --- Supplier purchases report: month / week (Mon–Sun) / year, loaded from DB ---
+const GR_MON=['Ιαν','Φεβ','Μαρ','Απρ','Μάι','Ιουν','Ιουλ','Αυγ','Σεπ','Οκτ','Νοε','Δεκ'];
+const pad2=n=>String(n).padStart(2,'0');
+const fmtD=d=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
+const dShort=d=>d.getDate()+' '+GR_MON[d.getMonth()];
+function monthRange(off){ const n=new Date(); const d=new Date(n.getFullYear(),n.getMonth()-off,1);
+  const to=new Date(d.getFullYear(),d.getMonth()+1,0);
+  const label=off===0?'Τρέχων μήνας':off===1?'Προηγούμενος μήνας':(GR_MON[d.getMonth()]+' '+d.getFullYear());
+  return {from:fmtD(d),to:fmtD(to),label}; }
+function weekStart(d){ const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()); const day=(x.getDay()+6)%7; x.setDate(x.getDate()-day); return x; }
+function weekRange(off){ const mon=weekStart(new Date()); mon.setDate(mon.getDate()-7*off); const sun=new Date(mon); sun.setDate(mon.getDate()+6);
+  const label=off===0?'Τρέχουσα εβδομάδα':off===1?'Προηγούμενη εβδομάδα':(dShort(mon)+'–'+dShort(sun));
+  return {from:fmtD(mon),to:fmtD(sun),label}; }
+function yearRange(off){ const y=new Date().getFullYear()-off;
+  const label=off===0?'Τρέχον έτος':off===1?'Προηγούμενο έτος':String(y);
+  return {from:y+'-01-01',to:y+'-12-31',label}; }
 function rebuildSupPeriods(){
+  const gran=document.getElementById('supGran').value;
   const sel=document.getElementById('supPeriod'); const prev=sel.value;
-  const keys=[...new Set(expenses.map(x=>periodKey(x.issue_date||'')).filter(Boolean))].sort().reverse();
-  sel.innerHTML='<option value="all">Όλο το διάστημα</option>'+keys.map(k=>`<option value="${k}">${periodLabel(k)}</option>`).join('');
+  const gen = gran==='week'?weekRange : gran==='year'?yearRange : monthRange;
+  const n = gran==='year'?6 : 13;
+  const opts=[]; for(let i=0;i<n;i++){ const r=gen(i); opts.push(`<option value="${r.from}|${r.to}">${r.label}</option>`); }
+  sel.innerHTML=opts.join('');
   if(prev && [...sel.options].some(o=>o.value===prev)) sel.value=prev;
 }
+async function loadSupplierData(){
+  const v=document.getElementById('supPeriod').value||''; const [from,to]=v.split('|');
+  if(!from){ supData=[]; renderTable(); return; }
+  if(DEMO){ supData=(expenses||[]).filter(x=>(x.issue_date||'')>=from && (x.issue_date||'')<=to); renderTable(); return; }
+  setStatus('Φόρτωση αγορών…');
+  const r=await sb.from('fin_expense_docs').select('supplier_name,supplier_vat,net,vat,gross,issue_date').gte('issue_date',from).lte('issue_date',to).limit(20000);
+  if(r.error){ setStatus('Σφάλμα: '+r.error.message); return; }
+  supData=r.data||[]; setStatus(''); renderTable();
+}
 function supplierRows(){
-  const per=document.getElementById('supPeriod').value||'all';
-  const rows=expenses.filter(x=> per==='all' || periodKey(x.issue_date||'')===per);
   const m={};
-  rows.forEach(x=>{ const key=(x.supplier_vat||'')+'|'+(x.supplier_name||'—');
+  (supData||[]).forEach(x=>{ const key=(x.supplier_vat||'')+'|'+(x.supplier_name||'—');
     const o=m[key]=m[key]||{name:x.supplier_name||'—',vat:x.supplier_vat||'',n:0,net:0,vat_:0,gross:0};
     o.n++; o.net+=+x.net||0; o.vat_+=+x.vat||0; o.gross+=+x.gross||0; });
   return Object.values(m).sort((a,b)=>b.net-a.net);
