@@ -148,6 +148,7 @@ td.gross,th.gross{background:rgba(59,130,246,.06)}
       <select id="supGran"><option value="month">Μηνιαία</option><option value="week">Εβδομαδιαία</option><option value="year">Ετήσια</option></select>
       <label>Περίοδος</label>
       <select id="supPeriod"></select>
+      <input type="text" id="supQ" placeholder="🔍 Προμηθευτής ή ΑΦΜ…">
       <button id="supCsv">⬇ CSV</button>
     </div>
     <div class="tablebox">
@@ -242,6 +243,7 @@ document.getElementById('tabExp').onclick = () => { tab='exp'; setTabs(); render
 document.getElementById('tabSup').onclick = () => { tab='sup'; setTabs(); if(!document.getElementById('supPeriod').options.length) rebuildSupPeriods(); loadSupplierData(); };
 document.getElementById('supGran').onchange = () => { rebuildSupPeriods(); loadSupplierData(); };
 document.getElementById('supPeriod').onchange = () => loadSupplierData();
+document.getElementById('supQ').addEventListener('input', () => { if(tab==='sup') renderTable(); });
 document.getElementById('supCsv').onclick = () => {
   const sel=document.getElementById('supPeriod'); const tag=((sel.value||'').split('|')[0])||'period';
   const rows=supplierRows();
@@ -333,7 +335,10 @@ function supplierRows(){
   (supData||[]).forEach(x=>{ const key=(x.supplier_vat||'')+'|'+(x.supplier_name||'—');
     const o=m[key]=m[key]||{name:x.supplier_name||'—',vat:x.supplier_vat||'',n:0,net:0,vat_:0,gross:0};
     o.n++; o.net+=+x.net||0; o.vat_+=+x.vat||0; o.gross+=+x.gross||0; });
-  return Object.values(m).sort((a,b)=>b.net-a.net);
+  let rows=Object.values(m).sort((a,b)=>b.net-a.net);
+  const q=(document.getElementById('supQ').value||'').trim().toLowerCase();
+  if(q) rows=rows.filter(r=>((r.name||'')+' '+(r.vat||'')).toLowerCase().includes(q));
+  return rows;
 }
 function filteredExpenses(){
   const q=(document.getElementById('expQ').value||'').trim().toLowerCase();
@@ -366,13 +371,13 @@ function drawChart(){
 function renderTable(){
   const thead=document.getElementById('thead'), tbody=document.getElementById('tbody');
   const tableEl=thead.parentElement;
-  tableEl.className = (tab==='exp' ? 'fixed exp' : tab==='sup' ? 'sup' : 'sum');
+  tableEl.className = (tab==='exp' ? 'fixed exp' : tab==='sup' ? 'fixed sup' : 'sum');
   if(tab==='sup'){
     const rows=supplierRows();
     const t={n:0,net:0,vat_:0,gross:0}; rows.forEach(r=>{t.n+=r.n;t.net+=r.net;t.vat_+=r.vat_;t.gross+=r.gross;});
-    thead.innerHTML='<tr><th>#</th><th>Προμηθευτής</th><th>ΑΦΜ</th><th class="r">Τιμ.</th><th class="r">Καθαρό</th><th class="r">ΦΠΑ</th><th class="r">Σύνολο</th></tr>';
+    thead.innerHTML='<tr><th style="width:34px">#</th><th>Προμηθευτής</th><th style="width:92px">ΑΦΜ</th><th class="r" style="width:46px">Τιμ.</th><th class="r" style="width:88px">Καθαρό</th><th class="r" style="width:76px">ΦΠΑ</th><th class="r" style="width:92px">Σύνολο</th></tr>';
     tbody.innerHTML=rows.map((r,i)=>`<tr><td class="muted">${i+1}</td><td class="wrap">${r.name}</td><td class="muted">${r.vat}</td><td class="r muted">${r.n}</td><td class="r">${eur(r.net)}</td><td class="r muted">${eur(r.vat_)}</td><td class="r">${eur(r.gross)}</td></tr>`).join('')
-      +(rows.length?`<tr><td></td><td class="wrap"><strong>Σύνολο (${rows.length} προμηθευτές)</strong></td><td></td><td class="r"><strong>${t.n}</strong></td><td class="r"><strong>${eur(t.net)}</strong></td><td class="r"><strong>${eur(t.vat_)}</strong></td><td class="r"><strong>${eur(t.gross)}</strong></td></tr>`:'');
+      +(rows.length?`<tr><td></td><td class="wrap"><strong>Σύνολο (${rows.length})</strong></td><td></td><td class="r"><strong>${t.n}</strong></td><td class="r"><strong>${eur(t.net)}</strong></td><td class="r"><strong>${eur(t.vat_)}</strong></td><td class="r"><strong>${eur(t.gross)}</strong></td></tr>`:'');
     if(!rows.length) tbody.innerHTML='<tr><td colspan=7 class="muted" style="padding:20px">Καμία αγορά για την περίοδο</td></tr>';
     return;
   }
