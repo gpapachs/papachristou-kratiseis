@@ -38,8 +38,8 @@ td.r,th.r{text-align:right}
 th,td{tab-size:4}
 td.num{font-variant-numeric:tabular-nums}
 td.wrap{white-space:normal;word-break:break-word}
-tr.mrow{cursor:pointer}
-tr.mrow:hover td{background:var(--surface2)}
+tr.mrow,tr.srow{cursor:pointer}
+tr.mrow:hover td,tr.srow:hover td{background:var(--surface2)}
 tr.drow td{background:rgba(255,255,255,.025);font-size:.9em}
 tr.drow td:first-child{padding-left:26px}
 .arw{color:var(--muted);font-size:10px;display:inline-block;width:12px}
@@ -145,7 +145,7 @@ td.gross,th.gross{background:rgba(59,130,246,.06)}
     </div>
     <div class="subtools" id="supTools">
       <label>Ανάλυση</label>
-      <select id="supGran"><option value="month">Μηνιαία</option><option value="week">Εβδομαδιαία</option><option value="year">Ετήσια</option></select>
+      <select id="supGran"><option value="month">Μηνιαία</option><option value="week">Εβδομαδιαία</option><option value="day">Ημερήσια</option><option value="year">Ετήσια</option></select>
       <label>Περίοδος</label>
       <select id="supPeriod"></select>
       <input type="text" id="supQ" placeholder="🔍 Προμηθευτής ή ΑΦΜ…">
@@ -167,7 +167,7 @@ td.gross,th.gross{background:rgba(59,130,246,.06)}
 const eur = (n) => (Number(n)||0).toLocaleString('el-GR',{style:'currency',currency:'EUR'});
 const cfg = window.KDS_CONFIG;
 const DEMO = !cfg || !cfg.SUPABASE_URL || cfg.SUPABASE_URL.includes('YOUR-');
-let sb = null, daily = [], expenses = [], tab = 'sum', chart = null, expanded = new Set(), supData = [];
+let sb = null, daily = [], expenses = [], tab = 'sum', chart = null, expanded = new Set(), supData = [], expandedSup = new Set();
 
 // default date range: current year
 const now = new Date();
@@ -257,6 +257,12 @@ document.getElementById('supCsv').onclick = () => {
 ['expQ','expFrom','expTo'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{ if(tab==='exp') renderTable(); }));
 document.getElementById('expClear').onclick = () => { document.getElementById('expQ').value=''; document.getElementById('expFrom').value=''; document.getElementById('expTo').value=''; renderTable(); };
 document.getElementById('tbody').addEventListener('click', (e) => {
+  if(tab==='sup'){
+    const sr=e.target.closest('tr.srow'); if(!sr) return;
+    const key=decodeURIComponent(sr.dataset.key);
+    if(expandedSup.has(key)) expandedSup.delete(key); else expandedSup.add(key);
+    renderTable(); return;
+  }
   if(tab!=='sum') return;
   const tr=e.target.closest('tr.mrow'); if(!tr) return;
   const ym=tr.dataset.ym;
@@ -312,28 +318,33 @@ function weekRange(off){ const mon=weekStart(new Date()); mon.setDate(mon.getDat
 function yearRange(off){ const y=new Date().getFullYear()-off;
   const label=off===0?'Τρέχον έτος':off===1?'Προηγούμενο έτος':String(y);
   return {from:y+'-01-01',to:y+'-12-31',label}; }
+function dayRange(off){ const d=new Date(); d.setDate(d.getDate()-off); const s=fmtD(d);
+  const label=off===0?'Σήμερα':off===1?'Χθες':(d.getDate()+' '+GR_MON[d.getMonth()]+' '+d.getFullYear());
+  return {from:s,to:s,label}; }
 function rebuildSupPeriods(){
   const gran=document.getElementById('supGran').value;
   const sel=document.getElementById('supPeriod'); const prev=sel.value;
-  const gen = gran==='week'?weekRange : gran==='year'?yearRange : monthRange;
-  const n = gran==='year'?6 : 13;
+  const gen = gran==='week'?weekRange : gran==='year'?yearRange : gran==='day'?dayRange : monthRange;
+  const n = gran==='year'?6 : gran==='day'?31 : 13;
   const opts=[]; for(let i=0;i<n;i++){ const r=gen(i); opts.push(`<option value="${r.from}|${r.to}">${r.label}</option>`); }
   sel.innerHTML=opts.join('');
   if(prev && [...sel.options].some(o=>o.value===prev)) sel.value=prev;
 }
 async function loadSupplierData(){
+  expandedSup.clear();
   const v=document.getElementById('supPeriod').value||''; const [from,to]=v.split('|');
   if(!from){ supData=[]; renderTable(); return; }
   if(DEMO){ supData=(expenses||[]).filter(x=>(x.issue_date||'')>=from && (x.issue_date||'')<=to); renderTable(); return; }
   setStatus('Φόρτωση αγορών…');
-  const r=await sb.from('fin_expense_docs').select('supplier_name,supplier_vat,net,vat,gross,issue_date').gte('issue_date',from).lte('issue_date',to).limit(20000);
+  const r=await sb.from('fin_expense_docs').select('supplier_name,supplier_vat,net,vat,gross,issue_date,series,aa,inv_type').gte('issue_date',from).lte('issue_date',to).order('issue_date',{ascending:false}).limit(20000);
   if(r.error){ setStatus('Σφάλμα: '+r.error.message); return; }
   supData=r.data||[]; setStatus(''); renderTable();
 }
+function supKey(x){ return (x.supplier_vat||'')+'|'+(x.supplier_name||'—'); }
 function supplierRows(){
   const m={};
-  (supData||[]).forEach(x=>{ const key=(x.supplier_vat||'')+'|'+(x.supplier_name||'—');
-    const o=m[key]=m[key]||{name:x.supplier_name||'—',vat:x.supplier_vat||'',n:0,net:0,vat_:0,gross:0};
+  (supData||[]).forEach(x=>{ const key=supKey(x);
+    const o=m[key]=m[key]||{key,name:x.supplier_name||'—',vat:x.supplier_vat||'',n:0,net:0,vat_:0,gross:0};
     o.n++; o.net+=+x.net||0; o.vat_+=+x.vat||0; o.gross+=+x.gross||0; });
   let rows=Object.values(m).sort((a,b)=>b.net-a.net);
   const q=(document.getElementById('supQ').value||'').trim().toLowerCase();
@@ -376,7 +387,15 @@ function renderTable(){
     const rows=supplierRows();
     const t={n:0,net:0,vat_:0,gross:0}; rows.forEach(r=>{t.n+=r.n;t.net+=r.net;t.vat_+=r.vat_;t.gross+=r.gross;});
     thead.innerHTML='<tr><th style="width:34px">#</th><th>Προμηθευτής</th><th style="width:92px">ΑΦΜ</th><th class="r" style="width:46px">Τιμ.</th><th class="r" style="width:88px">Καθαρό</th><th class="r" style="width:76px">ΦΠΑ</th><th class="r" style="width:92px">Σύνολο</th></tr>';
-    tbody.innerHTML=rows.map((r,i)=>`<tr><td class="muted">${i+1}</td><td class="wrap">${r.name}</td><td class="muted">${r.vat}</td><td class="r muted">${r.n}</td><td class="r">${eur(r.net)}</td><td class="r muted">${eur(r.vat_)}</td><td class="r">${eur(r.gross)}</td></tr>`).join('')
+    const invRows=(key)=>supData.filter(x=>supKey(x)===key).map(x=>{
+      const doc=[x.inv_type,(x.series||'')+(x.aa?(' '+x.aa):'')].filter(Boolean).join(' · ');
+      return `<tr class="drow"><td></td><td class="wrap muted">${x.issue_date||''}${doc?' — '+doc:''}</td><td></td><td></td><td class="r">${eur(x.net)}</td><td class="r muted">${eur(x.vat)}</td><td class="r">${eur(x.gross)}</td></tr>`;
+    }).join('');
+    tbody.innerHTML=rows.map((r,i)=>{
+      const open=expandedSup.has(r.key);
+      const row=`<tr class="srow" data-key="${encodeURIComponent(r.key)}"><td class="muted">${i+1}</td><td class="wrap"><span class="arw">${open?'▾':'▸'}</span> ${r.name}</td><td class="muted">${r.vat}</td><td class="r muted">${r.n}</td><td class="r">${eur(r.net)}</td><td class="r muted">${eur(r.vat_)}</td><td class="r">${eur(r.gross)}</td></tr>`;
+      return row + (open ? invRows(r.key) : '');
+    }).join('')
       +(rows.length?`<tr><td></td><td class="wrap"><strong>Σύνολο (${rows.length})</strong></td><td></td><td class="r"><strong>${t.n}</strong></td><td class="r"><strong>${eur(t.net)}</strong></td><td class="r"><strong>${eur(t.vat_)}</strong></td><td class="r"><strong>${eur(t.gross)}</strong></td></tr>`:'');
     if(!rows.length) tbody.innerHTML='<tr><td colspan=7 class="muted" style="padding:20px">Καμία αγορά για την περίοδο</td></tr>';
     return;
