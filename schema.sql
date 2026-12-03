@@ -339,3 +339,13 @@ where (select count(*) from public.res_tables) = 20
 --
 --  Τους υπόλοιπους χρήστες τους φτιάχνεις μέσα από την εφαρμογή: Ρυθμίσεις → Χρήστες.
 -- =====================================================================
+
+-- =====================================================================
+-- v2.4 — online κρατήσεις από την ιστοσελίδα (papachristou-shop)
+--   • νέα κατάσταση 'pending' (αίτημα που περιμένει έγκριση)
+--   • στήλη source ('site') — created_by = 'online'
+--   • ρυθμίσεις: res_settings.data.online (επεξεργάζονται από το διαχειριστικό του site)
+alter table public.reservations drop constraint if exists reservations_status_check;
+alter table public.reservations add constraint reservations_status_check
+  check (status in ('pending','confirmed','seated','done','cancelled','noshow'));
+alter table public.reservations add column if not exists source text;

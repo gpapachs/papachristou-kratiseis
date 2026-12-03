@@ -1,7 +1,7 @@
 /* Κρατήσεις — Ψητοπωλείο Παπαχρήστου */
 (function () {
   'use strict';
-  const VERSION = '2.3.2';
+  const VERSION = '2.4.0';
   const L = window.Logic;
 
   const DEFAULT_SETTINGS = {
@@ -20,7 +20,7 @@
   };
 
   const STATUS = {
-    confirmed: 'Επιβεβαιωμένη', seated: 'Ήρθε', done: 'Έφυγε', cancelled: 'Ακυρώθηκε', noshow: 'Δεν ήρθε'
+    pending: 'Αίτημα online', confirmed: 'Επιβεβαιωμένη', seated: 'Ήρθε', done: 'Έφυγε', cancelled: 'Ακυρώθηκε', noshow: 'Δεν ήρθε'
   };
 
   const S = {
@@ -458,6 +458,16 @@
       oninput: e => { S.q = e.target.value; clearTimeout(search._t); search._t = setTimeout(() => { renderView(); const s = document.querySelector('.search'); if (s) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); } }, 200); } });
     v.append(h('div', { class: 'filters' }, fchip('active', 'Ενεργές'), fchip('all', 'Όλες'), fchip('closed', 'Ακυρ./Δεν ήρθαν'), search));
 
+    // Αιτήματα από την ιστοσελίδα που περιμένουν έγκριση (επόμενες 14 μέρες)
+    const pend = (S.upcoming || []).filter(r => r.status === 'pending' && r.res_date !== S.date)
+      .sort((a, b) => (a.res_date + a.res_time).localeCompare(b.res_date + b.res_time));
+    if (pend.length) {
+      v.append(h('div', { class: 'pending-box' },
+        h('b', null, '🌐 ' + pend.length + (pend.length === 1 ? ' αίτημα online περιμένει' : ' αιτήματα online περιμένουν') + ' έγκριση:'),
+        pend.slice(0, 8).map(r => h('button', { class: 'chip', onclick: () => setDate(r.res_date) },
+          L.dayName(r.res_date).slice(0, 3) + ' ' + L.prettyDate(r.res_date) + ' ' + L.fromMin(L.svcMin(r.res_time)) + ' · ' + r.name + ' (' + r.party_size + ')'))));
+    }
+
     const q = S.q.trim().toLowerCase();
     let list = S.dayRes.filter(r =>
       S.filter === 'all' ? true : S.filter === 'active' ? r.status !== 'cancelled' && r.status !== 'noshow' : (r.status === 'cancelled' || r.status === 'noshow'));
@@ -488,7 +498,19 @@
       try { await S.store.patchReservation(r.id, Object.assign({ status }, extra || {})); toast(STATUS[status]); reload(); }
       catch (e) { toast(e.message, true); }
     };
-    if (r.status === 'confirmed') {
+    if (r.status === 'pending') {
+      // Αίτημα από την ιστοσελίδα: αποδοχή → επιβεβαιωμένη + SMS επιβεβαίωσης, απόρριψη → ακυρωμένη + SMS
+      const decide = (status, kind) => async () => {
+        try {
+          const saved = await S.store.patchReservation(r.id, { status });
+          toast(status === 'confirmed' ? 'Η κράτηση επιβεβαιώθηκε' : 'Το αίτημα απορρίφθηκε');
+          reload();
+          if (saved && (saved.phone || saved.email)) openNotify(saved, kind);
+        } catch (e) { toast(e.message, true); }
+      };
+      acts.append(h('button', { class: 'btn small primary', onclick: decide('confirmed', 'confirm') }, 'Αποδοχή'));
+      acts.append(h('button', { class: 'btn small', onclick: decide('cancelled', 'cancel') }, 'Απόρριψη'));
+    } else if (r.status === 'confirmed') {
       acts.append(h('button', { class: 'btn small primary', onclick: set('seated') }, 'Ήρθε'));
       acts.append(h('button', { class: 'btn small', onclick: set('noshow') }, 'Δεν ήρθε'));
     } else if (r.status === 'seated') {
@@ -509,7 +531,8 @@
     return h('div', { class: 'card st-' + r.status },
       h('div', { class: 'time' }, L.fromMin(L.svcMin(r.res_time)), h('small', null, 'έως ' + end)),
       h('div', { class: 'who' },
-        h('div', { class: 'name' }, r.name, h('span', { class: 'pax' }, r.party_size + ' άτ.'), h('span', { class: 'status ' + r.status }, STATUS[r.status])),
+        h('div', { class: 'name' }, r.name, h('span', { class: 'pax' }, r.party_size + ' άτ.'), h('span', { class: 'status ' + r.status }, STATUS[r.status]),
+          r.created_by === 'online' ? h('span', { class: 'tag' }, '🌐 από την ιστοσελίδα') : null),
         h('div', { class: 'meta' },
           h('span', null, tn ? ((r.table_ids || []).length > 1 ? '⛓ Ενωμένα ' : 'Τραπ. ') + tn : h('b', { style: { color: 'var(--warn)' } }, 'Χωρίς τραπέζι' + (r.area_pref && r.area_pref !== 'any' && areaName(r.area_pref) ? ' (' + areaName(r.area_pref) + ')' : ''))),
           r.phone ? h('a', { href: 'tel:' + L.intlPhone(r.phone) }, r.phone) : null,

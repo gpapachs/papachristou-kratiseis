@@ -264,6 +264,7 @@ input[type=checkbox] { accent-color: var(--accent); width: 18px; height: 18px; }
 }
 .card:hover { box-shadow: 0 1px 2px rgba(60,50,120,.05), 0 14px 32px -12px rgba(60,50,120,.2); }
 .card.st-seated { --st: var(--mint); --st-ink: var(--mint-ink); }
+.card.st-pending { --st: var(--peach); --st-ink: var(--peach-ink); outline: 2px dashed var(--peach-ink); outline-offset: -2px; }
 .card.st-done { --st: var(--mist); --st-ink: var(--mist-ink); opacity: .75; }
 .card.st-cancelled, .card.st-noshow { --st: var(--rose); --st-ink: var(--rose-ink); opacity: .7; }
 .card .time {
@@ -282,6 +283,10 @@ input[type=checkbox] { accent-color: var(--accent); width: 18px; height: 18px; }
 .status { font-size: 11.5px; font-weight: 700; padding: 2px 10px; border-radius: 999px; letter-spacing: .1px; }
 .status.confirmed { background: var(--sky); color: var(--sky-ink); }
 .status.seated { background: var(--mint); color: var(--mint-ink); }
+.status.pending { background: var(--peach); color: var(--peach-ink); }
+.pending-box { background: var(--peach); color: var(--peach-ink); border-radius: var(--radius); padding: 10px 12px; margin: 0 0 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pending-box .chip { background: var(--surface); }
+.tl-block.pending { background: var(--peach); color: var(--peach-ink); }
 .status.done { background: var(--mist); color: var(--mist-ink); }
 .status.cancelled, .status.noshow { background: var(--rose); color: var(--rose-ink); }
 .tag { font-size: 12px; font-weight: 600; color: var(--ink-3); }
