@@ -1,3 +1,5 @@
+> **Η εφαρμογή (web) μεταφέρθηκε** στο repo `papachristou-shop` (`public/esoda/`) και σερβίρεται στο https://esoda.psitopoleiopapachristou.gr. Εδώ μένουν η Edge Function `mydata-sync` και το schema.
+
 # ΕΣΟΔΑ–ΕΞΟΔΑ (myDATA)
 
 Δική σου, online εφαρμογή για ΕΣΟΔΑ–ΕΞΟΔΑ–ΦΠΑ, με **μία πηγή αλήθειας: το myDATA της ΑΑΔΕ**.
