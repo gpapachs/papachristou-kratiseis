@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ΕΣΟΔΑ–ΕΞΟΔΑ · myDATA</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b0f17">
+<link rel="apple-touch-icon" href="icons/icon-apple-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Έσοδα">
 <style>
 :root{--bg:#0b0f17;--surface:#141a26;--surface2:#1b2332;--line:#263142;--ink:#e8edf4;--muted:#94a3b8;--green:#22c55e;--red:#ef4444;--blue:#3b82f6;--amber:#f59e0b}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -436,5 +442,6 @@ function genDemo(){
 
 boot();
 </script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});</script>
 </body>
 </html>
