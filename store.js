@@ -9,6 +9,7 @@
     return {
       demo: false,
       async getUser() { const { data } = await sb.auth.getSession(); return data.session ? data.session.user : null; },
+      async token() { const { data } = await sb.auth.getSession(); return data.session ? data.session.access_token : null; },
       async signIn(username, password) {
         const u = String(username || '').trim();
         const email = u.includes('@') ? u : u.toLowerCase() + '@' + STAFF_DOMAIN;

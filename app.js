@@ -1,7 +1,7 @@
 /* Κρατήσεις — Ψητοπωλείο Παπαχρήστου */
 (function () {
   'use strict';
-  const VERSION = '2.4.0';
+  const VERSION = '2.5.0';
   const L = window.Logic;
 
   const DEFAULT_SETTINGS = {
@@ -163,7 +163,12 @@
     const markMine = id => { if (id) S.mine.set(Number(id), Date.now()); };
     const wrap = name => { const fn = S.store[name]; if (!fn) return;
       S.store[name] = async function (a, b) { if (a && typeof a === 'object' ? a.id : a) markMine(a && typeof a === 'object' ? a.id : a);
-        const r = await fn.call(this, a, b); if (r && r.id) markMine(r.id); return r; }; };
+        const r = await fn.call(this, a, b); if (r && r.id) { markMine(r.id); siteHook(r.id); } return r; }; };
+    // email στον πελάτη (επιβεβαίωση / απόρριψη / ακύρωση / αλλαγή) — το στέλνει η ιστοσελίδα· δεν καθυστερεί την εφαρμογή
+    const siteHook = id => { if (S.store.demo || !S.store.token) return;
+      S.store.token().then(t => t && fetch('https://psitopoleiopapachristou.gr/api/booking/staff-hook', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify({ id }), keepalive: true
+      })).catch(() => {}); };
     ['saveReservation', 'patchReservation'].forEach(wrap);
     try { S.user = await S.store.getUser(); } catch (e) { S.user = null; }
     if (!S.user) return showLogin();
