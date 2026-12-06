@@ -948,3 +948,4 @@ button.dt-row:hover { background: var(--surface-2); }
 :root[data-style="clean"] .tab.on { background: var(--ink); color: var(--bg); box-shadow: none; }
 :root[data-style="clean"] .chip.on { background: var(--ink); color: var(--bg); }
 :root[data-style="clean"] .load, :root[data-style="clean"] .fp-stage, :root[data-style="clean"] .fp-card { box-shadow: none; }
+.input.need{border-color:var(--bad,#dc2626);box-shadow:0 0 0 3px rgba(220,38,38,.15)}
