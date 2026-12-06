@@ -1,7 +1,7 @@
 /* Κρατήσεις — Ψητοπωλείο Παπαχρήστου */
 (function () {
   'use strict';
-  const VERSION = '2.5.0';
+  const VERSION = '2.5.1';
   const L = window.Logic;
 
   const DEFAULT_SETTINGS = {
@@ -797,12 +797,7 @@
     }, existing ? JSON.parse(JSON.stringify(existing)) : {}, preset || {});
     r.res_time = r.res_time ? L.fromMin(L.toMin(r.res_time)) : '';
     r.table_ids = (r.table_ids || []).map(Number);
-    if (isNew && !r.res_time) {
-      const slots = L.slotsFor(S.settings, r.res_date, S.closures);
-      const now = new Date(); let nm = now.getHours() * 60 + now.getMinutes(); if (nm < 300) nm += 1440;
-      const pick = r.res_date === L.fmtDate(now) ? slots.find(m => m >= nm) : null;
-      r.res_time = L.fromMin(pick != null ? pick : (slots.find(m => m >= 20 * 60) || slots[0] || 20 * 60));
-    }
+    // νέα κράτηση: καμία προεπιλεγμένη ώρα — ο χρήστης πρέπει να διαλέξει (εκτός αν πάτησε συγκεκριμένη ώρα στο πρόγραμμα)
 
     let dayList = [];
     const fDate = h('input', { class: 'input', type: 'date', value: r.res_date });
@@ -869,6 +864,7 @@
       if (!all.length) for (let m = 12 * 60; m <= 23 * 60 + 30; m += 30) all.push(m);
       all.sort((a, b) => a - b);
       fTime.innerHTML = '';
+      if (!r.res_time) fTime.append(h('option', { value: '', disabled: true }, '— Διάλεξε ώρα —'));
       const max = S.settings.max_covers_per_slot || 0;
       for (const m of all) {
         const c = L.coversAt(dayList, m, r.id);
@@ -880,6 +876,7 @@
 
     function drawTables() {
       tablesBox.innerHTML = '';
+      fTime.classList.toggle('need', !r.res_time);
       const start = L.svcMin(r.res_time), dur = r.duration_min;
       for (const g of areaGroups()) {
         const list = g.tables.filter(t => t.active !== false || r.table_ids.includes(Number(t.id)));
@@ -918,7 +915,7 @@
 
     function collect() {
       return {
-        id: r.id, res_date: fDate.value, res_time: fTime.value || r.res_time, duration_min: Number(fDur.value),
+        id: r.id, res_date: fDate.value, res_time: fTime.value || '', duration_min: Number(fDur.value),
         party_size: r.party_size, name: fName.value.trim(), phone: fPhone.value.trim() || null, email: fEmail.value.trim() || null,
         area_pref: r.area_pref, table_ids: r.table_ids, status: fStatus.value, notes: fNotes.value.trim() || null
       };
@@ -951,6 +948,7 @@
     });
 
     const autoBtn = h('button', { type: 'button', class: 'btn small', onclick: () => {
+      if (!r.res_time) { toast('Διάλεξε πρώτα ώρα', true); fTime.focus(); return; }
       const ids = L.suggestTables(S.tables, dayList, r.party_size, L.svcMin(r.res_time), r.duration_min, r.area_pref, r.id);
       if (!ids.length) { toast('Δεν βρέθηκαν ελεύθερα τραπέζια για ' + r.party_size + ' άτομα', true); return; }
       r.table_ids = ids.map(Number); drawTables(); showWarnings();
