@@ -949,3 +949,97 @@ button.dt-row:hover { background: var(--surface-2); }
 :root[data-style="clean"] .chip.on { background: var(--ink); color: var(--bg); }
 :root[data-style="clean"] .load, :root[data-style="clean"] .fp-stage, :root[data-style="clean"] .fp-card { box-shadow: none; }
 .input.need{border-color:var(--bad,#dc2626);box-shadow:0 0 0 3px rgba(220,38,38,.15)}
+
+/* =====================================================================
+   Δ · Ταμείο (v2.6) — ίδια εμφάνιση με το /tameio του POS:
+   γραμματοσειρά συστήματος, «Λευκό» τη μέρα και «Μαύρο παστέλ» το βράδυ.
+   ===================================================================== */
+:root[data-style="tameio"] {
+  --bg: #f4f6f5; --surface: #ffffff; --surface-2: #f4f6f5; --glass: rgba(255,255,255,.92);
+  --ink: #14201a; --ink-2: #3b4a42; --ink-3: #5d6f65; --line: #dfe5e1; --line-2: #cfd8d2;
+  --accent: #1f8a4c; --accent-2: #d85a30; --accent-ink: #ffffff; --accent-soft: #e1f5ee; --accent-text: #085041;
+  --brand-a: #1f8a4c; --brand-b: #5dcaa5; --chair: #dfe5e1;
+  --lav: #eeedfe; --lav-ink: #3c3489; --peach: #faeeda; --peach-ink: #633806;
+  --mint: #e1f5ee; --mint-ink: #085041; --sky: #e6f1fb; --sky-ink: #0c447c;
+  --rose: #fdecec; --rose-ink: #b42318; --butter: #faeeda; --butter-ink: #633806; --mist: #eef2ef; --mist-ink: #5d6f65;
+  --ok: var(--mint-ink); --warn: var(--peach-ink); --bad: var(--rose-ink); --info: var(--sky-ink);
+  --fill-ok: #5dcaa5; --fill-mid: #ef9f27; --fill-full: #e5484d;
+  --t-free: #e1f5ee; --t-free-ink: #085041; --t-free-line: #5dcaa5;
+  --t-busy: #fdecec; --t-busy-ink: #b42318; --t-busy-line: #e5484d;
+  --t-seat: #f7c1c1; --t-seat-ink: #791f1f; --t-seat-line: #c42d2d;
+  --radius: 14px; --radius-sm: 12px;
+  --shadow-sm: none; --shadow: none; --shadow-lg: 0 20px 60px -12px rgba(0,0,0,.28);
+  color-scheme: light;
+}
+:root[data-style="tameio"][data-mode="dark"] {
+  --bg: #000000; --surface: #141414; --surface-2: #1c1c1c; --glass: rgba(0,0,0,.9);
+  --ink: #f4f1ec; --ink-2: #cfcac3; --ink-3: #a19d97; --line: #2b2b2b; --line-2: #3a3a3a;
+  --accent: #5dcaa5; --accent-2: #f0997b; --accent-ink: #04342c; --accent-soft: #0b3a2d; --accent-text: #9fe1cb;
+  --brand-a: #5dcaa5; --brand-b: #f0997b; --chair: #3a3a3a;
+  --lav: #26215c; --lav-ink: #cecbf6; --peach: #3d2a08; --peach-ink: #fac775;
+  --mint: #0b3a2d; --mint-ink: #9fe1cb; --sky: #0c2a4a; --sky-ink: #b5d4f4;
+  --rose: #3a1616; --rose-ink: #f7c1c1; --butter: #3d2a08; --butter-ink: #fac775; --mist: #1c1c1c; --mist-ink: #a19d97;
+  --fill-ok: #1d9e75; --fill-mid: #ba7517; --fill-full: #e24b4a;
+  --t-free: #0b3a2d; --t-free-ink: #9fe1cb; --t-free-line: #1d9e75;
+  --t-busy: #4a1b1b; --t-busy-ink: #f7c1c1; --t-busy-line: #e24b4a;
+  --t-seat: #791f1f; --t-seat-ink: #fcebeb; --t-seat-line: #f09595;
+  --shadow-lg: 0 20px 60px rgba(0,0,0,.7);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-style="tameio"]:not([data-mode="light"]) {
+    --bg: #000000; --surface: #141414; --surface-2: #1c1c1c; --glass: rgba(0,0,0,.9);
+    --ink: #f4f1ec; --ink-2: #cfcac3; --ink-3: #a19d97; --line: #2b2b2b; --line-2: #3a3a3a;
+    --accent: #5dcaa5; --accent-2: #f0997b; --accent-ink: #04342c; --accent-soft: #0b3a2d; --accent-text: #9fe1cb;
+    --brand-a: #5dcaa5; --brand-b: #f0997b; --chair: #3a3a3a;
+    --lav: #26215c; --lav-ink: #cecbf6; --peach: #3d2a08; --peach-ink: #fac775;
+    --mint: #0b3a2d; --mint-ink: #9fe1cb; --sky: #0c2a4a; --sky-ink: #b5d4f4;
+    --rose: #3a1616; --rose-ink: #f7c1c1; --butter: #3d2a08; --butter-ink: #fac775; --mist: #1c1c1c; --mist-ink: #a19d97;
+    --fill-ok: #1d9e75; --fill-mid: #ba7517; --fill-full: #e24b4a;
+    --t-free: #0b3a2d; --t-free-ink: #9fe1cb; --t-free-line: #1d9e75;
+    --t-busy: #4a1b1b; --t-busy-ink: #f7c1c1; --t-busy-line: #e24b4a;
+    --t-seat: #791f1f; --t-seat-ink: #fcebeb; --t-seat-line: #f09595;
+    --shadow-lg: 0 20px 60px rgba(0,0,0,.7);
+    color-scheme: dark;
+  }
+}
+/* ίδια γραμματοσειρά με το Ταμείο (system-ui), πιο «γεμάτα» βάρη */
+:root[data-style="tameio"] body { font: 16px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+:root[data-style="tameio"] .brand > div:last-child { font-weight: 900; letter-spacing: .3px; }
+:root[data-style="tameio"] .brand small { color: var(--accent); font-weight: 800; }
+:root[data-style="tameio"] .datebar h1 { font-weight: 900; letter-spacing: -.3px; }
+:root[data-style="tameio"] .topbar { background: var(--surface); border-bottom: 1px solid var(--line); }
+:root[data-style="tameio"] .btn { border: 1px solid var(--line); background: var(--surface); font-weight: 700; border-radius: 12px; }
+:root[data-style="tameio"] .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 800; }
+:root[data-style="tameio"] .btn.ghost { border-color: transparent; background: transparent; }
+:root[data-style="tameio"] .tab { font-weight: 800; }
+:root[data-style="tameio"] .tab.on,
+:root[data-style="tameio"] .chip.on { background: #2c2c2a; border-color: #2c2c2a; color: #ffffff; box-shadow: none; }
+:root[data-style="tameio"] .chip { font-weight: 700; }
+:root[data-style="tameio"] .stat, :root[data-style="tameio"] .stat:nth-child(n) { background: var(--surface); border: 1px solid var(--line); }
+:root[data-style="tameio"] .stat b { font-weight: 900; }
+:root[data-style="tameio"] .stat span { color: var(--ink-3); font-weight: 700; }
+:root[data-style="tameio"] .stat:nth-child(2) b { color: #d85a30; }
+:root[data-style="tameio"] .stat:nth-child(3) b { color: var(--accent); }
+:root[data-style="tameio"] .stat:nth-child(4) b { color: #1f7ae0; }
+:root[data-style="tameio"] .card { border: 1px solid var(--line); box-shadow: none; }
+:root[data-style="tameio"] .card .time { font-weight: 900; }
+:root[data-style="tameio"] .card.st-seated { border: 2px solid #5dcaa5; }
+:root[data-style="tameio"] .badge { background: #d85a30; color: #fff; }
+:root[data-style="tameio"] .load, :root[data-style="tameio"] .fp-stage, :root[data-style="tameio"] .fp-card, :root[data-style="tameio"] .tl-wrap { box-shadow: none; border: 1px solid var(--line); }
+:root[data-style="tameio"] .fp-svg text { font-weight: 800; }
+:root[data-style="tameio"][data-mode="dark"] .tab.on,
+:root[data-style="tameio"][data-mode="dark"] .chip.on { background: #f4f1ec; border-color: #f4f1ec; color: #000; }
+:root[data-style="tameio"][data-mode="dark"] .stat:nth-child(2) b { color: #f0997b; }
+:root[data-style="tameio"][data-mode="dark"] .stat:nth-child(4) b { color: #85b7eb; }
+:root[data-style="tameio"][data-mode="dark"] .brand-mark { background: #fff; }
+@media (prefers-color-scheme: dark) {
+  :root[data-style="tameio"]:not([data-mode="light"]) .tab.on,
+  :root[data-style="tameio"]:not([data-mode="light"]) .chip.on { background: #f4f1ec; border-color: #f4f1ec; color: #000; }
+  :root[data-style="tameio"]:not([data-mode="light"]) .stat:nth-child(2) b { color: #f0997b; }
+  :root[data-style="tameio"]:not([data-mode="light"]) .stat:nth-child(4) b { color: #85b7eb; }
+  :root[data-style="tameio"]:not([data-mode="light"]) .brand-mark { background: #fff; }
+}
+@media (max-width: 640px) {
+  :root[data-style="tameio"] .bn-add span { border-radius: 16px; }
+}

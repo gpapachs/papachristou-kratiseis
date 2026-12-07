@@ -17,12 +17,16 @@
   const STYLE_KEY = 'kratiseis-style';
   // Στυλ εμφάνισης (ανά χρήστη): classic = το παστέλ με τα χρωματικά θέματα
   const STYLES = [
+    { id: 'tameio', name: 'Ταμείο', desc: 'Ίδιο με το Ταμείο (POS)', sw: ['#f4f6f5', '#2c2c2a', '#1f8a4c'] },
     { id: 'classic', name: 'Κλασικό', desc: 'Παστέλ, με επιλογή χρώματος', sw: ['#f6f4fb', '#7b6ae8', '#f29bbd'] },
     { id: 'taverna', name: 'Ψητοπωλείο', desc: 'Τα χρώματα του λογότυπου', sw: ['#f6f2ea', '#2a2626', '#b5502a'] },
     { id: 'service', name: 'Σκοτεινό σέρβις', desc: 'Σκούρο, για το βράδυ', sw: ['#0f1013', '#181a1f', '#ff7a45'] },
     { id: 'clean', name: 'Καθαρό', desc: 'Λευκό, minimal', sw: ['#f4f4f6', '#ffffff', '#111114'] }
   ];
-  function getStyle() { try { const v = localStorage.getItem(STYLE_KEY); return STYLES.some(x => x.id === v) ? v : 'classic'; } catch (e) { return 'classic'; } }
+  const DEFAULT_STYLE = 'tameio';   // κοινή εμφάνιση με το Ταμείο (v2.6)
+  // Μία φορά (v2.6): όλες οι συσκευές περνούν στο «Ταμείο»· μετά ο καθένας αλλάζει ελεύθερα
+  try { if (localStorage.getItem('kratiseis-style-v') !== '2') { localStorage.setItem(STYLE_KEY, DEFAULT_STYLE); localStorage.setItem('kratiseis-style-v', '2'); } } catch (e) {}
+  function getStyle() { try { const v = localStorage.getItem(STYLE_KEY); return STYLES.some(x => x.id === v) ? v : DEFAULT_STYLE; } catch (e) { return DEFAULT_STYLE; } }
   let shop = { theme: 'lavender', mode: 'auto' };
   const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 

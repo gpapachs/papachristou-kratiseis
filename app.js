@@ -1,7 +1,7 @@
 /* Κρατήσεις — Ψητοπωλείο Παπαχρήστου */
 (function () {
   'use strict';
-  const VERSION = '2.5.1';
+  const VERSION = '2.6.0';
   const L = window.Logic;
 
   const DEFAULT_SETTINGS = {
@@ -223,7 +223,11 @@
     try { S.me = await S.store.getMe(); } catch (e) { S.me = null; }
     if (!S.me || !S.me.active) return showNoAccess();
     // στυλ εμφάνισης του χρήστη (ακολουθεί τον χρήστη σε κάθε συσκευή)
-    try { const pr = await S.store.getMyPrefs(); if (pr.ui_style && pr.ui_style !== Theme.getStyle()) Theme.setStyle(pr.ui_style); } catch (e) {}
+    try {
+      const pr = await S.store.getMyPrefs();
+      if (pr.ui_v !== 2) { Theme.setStyle('tameio'); S.store.setMyPrefs({ ui_style: 'tameio', ui_v: 2 }).catch(() => {}); }   // v2.6: μία φορά όλοι στο «Ταμείο»
+      else if (pr.ui_style && pr.ui_style !== Theme.getStyle()) Theme.setStyle(pr.ui_style);
+    } catch (e) {}
     try {
       const [st, tables, areas, closures] = await Promise.all([S.store.loadSettings(), S.store.listTables(), S.store.listAreas(), S.store.listClosures()]);
       S.settings = Object.assign({}, DEFAULT_SETTINGS, st || {});
@@ -1222,7 +1226,7 @@
           h('b', null, x.name), h('span', null, x.desc))));
         content.append(...[
           h('div', { class: 'section-title' }, 'Στυλ εμφάνισης'), styles,
-          h('p', { class: 'hint', style: { margin: 0 } }, 'Το στυλ είναι προσωπική επιλογή: ισχύει για εσένα, σε όποια συσκευή συνδεθείς. Στα στυλ εκτός από το Κλασικό, στο κινητό οι καρτέλες μπαίνουν σε μπάρα στο κάτω μέρος.'),
+          h('p', { class: 'hint', style: { margin: 0 } }, 'Το στυλ είναι προσωπική επιλογή: ισχύει για εσένα, σε όποια συσκευή συνδεθείς. Το «Ταμείο» έχει τα ίδια χρώματα και γράμματα με το Ταμείο (POS). Στα στυλ εκτός από το Κλασικό, στο κινητό οι καρτέλες μπαίνουν σε μπάρα στο κάτω μέρος.'),
           cur === 'classic' ? [h('div', { class: 'section-title', style: { marginTop: '6px' } }, 'Χρωματικό θέμα'), grid] : null,
           cur === 'service' ? null : [h('div', { class: 'section-title', style: { marginTop: '6px' } }, 'Φωτεινότητα'), modeSeg,
             h('p', { class: 'hint', style: { margin: 0 } }, '«Αυτόματο» ακολουθεί τη ρύθμιση της συσκευής (μέρα/νύχτα). Η επιλογή ισχύει για αυτή τη συσκευή.')],
