@@ -1,7 +1,7 @@
 /* Κρατήσεις — Ψητοπωλείο Παπαχρήστου */
 (function () {
   'use strict';
-  const VERSION = '2.6.0';
+  const VERSION = '2.6.1';
   const L = window.Logic;
 
   const DEFAULT_SETTINGS = {
@@ -82,7 +82,9 @@
   }
   const $ = s => document.querySelector(s);
   // συσκευή αφής (κινητό / tablet): εκεί δεν ανοίγουμε αυτόματα το πληκτρολόγιο
-  const isTouch = () => window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(any-pointer: fine)').matches;
+  // Κινητό/tablet: δάχτυλο ως κύριος δείκτης, ή οθόνη αφής μικρού μεγέθους (κάποια Android δηλώνουν και «fine» δείκτη)
+  const isTouch = () => window.matchMedia('(pointer: coarse)').matches
+    || (navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) < 820);
   function toast(msg, err) {
     const t = $('#toast'); t.textContent = msg; t.className = 'show' + (err ? ' err' : '');
     clearTimeout(toast._t); toast._t = setTimeout(() => { t.className = ''; }, err ? 4500 : 2200);
@@ -118,12 +120,12 @@
   function openModal(title, body, foot, opts) {
     opts = opts || {};
     const root = $('#modal-root');
-    const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); if (opts.onClose) opts.onClose(); };
+    let close = () => { ov.remove(); document.removeEventListener('keydown', onKey); if (opts.onClose) opts.onClose(); };
     const onKey = e => { if (e.key === 'Escape' && ov === root.lastElementChild) close(); };
     const ov = h('div', { class: 'overlay', onmousedown: e => { if (e.target === ov) close(); } },
       h('div', { class: 'modal' + (opts.wide ? ' wide' : ''), role: 'dialog', 'aria-label': title },
         h('div', { class: 'modal-head' }, h('h2', null, title),
-          h('button', { class: 'btn ghost icon', 'aria-label': 'Κλείσιμο', onclick: close }, svg(IC.x))),
+          h('button', { class: 'btn ghost icon', 'aria-label': 'Κλείσιμο', onclick: () => close() }, svg(IC.x))),
         h('div', { class: 'modal-body' }, body),
         foot ? h('div', { class: 'modal-foot' }, foot) : null));
     root.appendChild(ov);
@@ -134,6 +136,12 @@
       if (!isTouch() || !el.matches('input, textarea, select')) return;
       setTimeout(() => { try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (x) {} }, 320);
     });
+    // το παράθυρο χωράει πάντα στο ορατό κομμάτι της οθόνης πάνω από το πληκτρολόγιο (iPhone & Android)
+    const vv = window.visualViewport;
+    const fit = () => { if (!vv || !isTouch()) return; ov.style.top = vv.offsetTop + 'px'; ov.style.height = vv.height + 'px'; ov.style.bottom = 'auto'; };
+    if (vv) { vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit(); }
+    const close0 = close;
+    close = () => { if (vv) { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); } close0(); };
     return close;
   }
   function confirmBox(title, text, okLabel, danger) {
