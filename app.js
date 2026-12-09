@@ -1,7 +1,7 @@
 /* Κρατήσεις — Ψητοπωλείο Παπαχρήστου */
 (function () {
   'use strict';
-  const VERSION = '2.6.1';
+  const VERSION = '2.7.0';
   const L = window.Logic;
 
   const DEFAULT_SETTINGS = {
@@ -306,11 +306,15 @@
     applyCapacity();
     const today = L.fmtDate(new Date());
     try {
-      const [day, up] = await Promise.all([
+      const [day, up, far] = await Promise.all([
         S.store.listReservations(S.date, S.date),
-        S.store.listReservations(today, L.addDays(today, 14))
+        S.store.listReservations(today, L.addDays(today, 14)),
+        S.store.listReservations(today, L.addDays(today, 180))
       ]);
       S.dayRes = day; S.upcoming = up;
+      // όλα τα αιτήματα που περιμένουν αποδοχή (από σήμερα και μετά)
+      S.pending = (far || []).filter(r => r.status === 'pending')
+        .sort((a, b) => (a.res_date + a.res_time).localeCompare(b.res_date + b.res_time));
     } catch (e) { toast('Σφάλμα: ' + e.message, true); }
     renderHeader(); renderView();
   }
@@ -343,6 +347,7 @@
         dateInput,
         h('button', { class: 'btn ghost print-btn', title: 'Εκτύπωση', onclick: openPrint }, svg(IC.print), h('span', { class: 'hide-sm' }, 'Εκτύπωση'))),
       h('div', { class: 'closed-banner hidden', id: 'closed' }),
+      h('button', { class: 'pend-banner hidden', id: 'pend-banner', onclick: () => { S.view = 'pending'; renderTabs(); renderView(); window.scrollTo({ top: 0 }); } }),
       h('div', { class: 'summary', id: 'summary' }),
       h('nav', { class: 'tabs', id: 'tabs' }),
       h('main', { class: 'main', id: 'view' }),
@@ -358,7 +363,7 @@
     nav.innerHTML = '';
     const item = (id, label, icon, onclick, extra) => h('button', { class: 'bn-item' + (id && S.view === id ? ' on' : ''), id: extra, onclick }, svg(icon), h('span', null, label));
     const go = v => () => { S.view = v; renderTabs(); renderView(); window.scrollTo({ top: 0 }); };
-    const more = ['tables', 'days', 'msgs'].includes(S.view);
+    const more = ['tables', 'days', 'msgs', 'pending'].includes(S.view);
     nav.append(
       item('list', 'Λίστα', '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>', go('list')),
       item('floor', 'Κάτοψη', '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>', go('floor')),
@@ -372,6 +377,7 @@
     const row = (label, icon, fn, badge) => h('button', { class: 'more-row', onclick: () => { close(); fn(); } }, svg(icon), h('span', null, label), badge ? h('span', { class: 'badge' }, badge) : null);
     const go = v => () => { S.view = v; renderTabs(); renderView(); window.scrollTo({ top: 0 }); };
     const close = openModal('Περισσότερα', h('div', { class: 'more-list' },
+      row('Αναμονή αποδοχής', '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', go('pending'), (S.pending || []).length || null),
       row('Χρονοδιάγραμμα', '<path d="M3 12h18M3 6h18M3 18h12"/>', go('tables')),
       row('Ημέρες', '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>', go('days')),
       row('Μηνύματα σε πελάτες', IC.msg, go('msgs'), cnt || null),
@@ -383,7 +389,16 @@
 
   function setDate(d) { S.date = d; S.assignId = null; S.joinSel = []; const di = $('#date-input'); if (di) di.value = d; reload(); }
 
+  function renderPendBanner() {
+    const b = $('#pend-banner'); if (!b) return;
+    const n = (S.pending || []).length;
+    b.classList.toggle('hidden', !n || S.view === 'pending');
+    b.innerHTML = '';
+    if (n) b.append(h('span', { class: 'pb-dot' }), h('b', null, n + (n === 1 ? ' κράτηση περιμένει αποδοχή' : ' κρατήσεις περιμένουν αποδοχή')), h('span', { class: 'pb-go' }, 'Προβολή ›'));
+  }
+
   function renderHeader() {
+    renderPendBanner();
     const today = L.fmtDate(new Date());
     const rel = S.date === today ? 'Σήμερα' : S.date === L.addDays(today, 1) ? 'Αύριο' : S.date === L.addDays(today, -1) ? 'Χθες' : null;
     const t = $('#date-title'); t.innerHTML = '';
@@ -435,19 +450,37 @@
     const tabs = $('#tabs'); tabs.innerHTML = '';
     const tab = (id, label, badge) => h('button', { class: 'tab' + (S.view === id ? ' on' : ''),
       onclick: () => { S.view = id; renderTabs(); renderView(); } }, label, badge ? h('span', { class: 'badge' }, badge) : null);
-    tabs.append(tab('list', 'Λίστα'), tab('floor', 'Κάτοψη'), tab('tables', 'Χρονοδιάγραμμα'), tab('days', 'Ημέρες'), tab('msgs', 'Μηνύματα', cnt || null));
+    tabs.append(tab('pending', 'Αναμονή αποδοχής', (S.pending || []).length || null), tab('list', 'Λίστα'), tab('floor', 'Κάτοψη'), tab('tables', 'Χρονοδιάγραμμα'), tab('days', 'Ημέρες'), tab('msgs', 'Μηνύματα', cnt || null));
     const on = tabs.querySelector('.tab.on'); if (on && tabs.scrollWidth > tabs.clientWidth) tabs.scrollLeft = Math.max(0, on.offsetLeft - 24);
     renderBottomNav();
   }
 
   function renderView() {
     const v = $('#view'); if (!v) return; v.innerHTML = '';
+    renderPendBanner();
     document.body.classList.toggle('view-floor', S.view === 'floor');
     if (S.view === 'list') renderList(v);
     else if (S.view === 'tables') renderTimeline(v);
     else if (S.view === 'floor') FP.renderLive(v);
     else if (S.view === 'days') renderDays(v);
+    else if (S.view === 'pending') renderPending(v);
     else renderMessages(v);
+  }
+
+  /* ---------- Αναμονή αποδοχής: όλα τα αιτήματα (κάθε ημερομηνία) ---------- */
+  function renderPending(v) {
+    const list = S.pending || [];
+    v.append(h('div', { class: 'pend-head' }, h('h2', null, 'Περιμένουν αποδοχή'), h('span', { class: 'muted' }, list.length ? list.length + ' αιτήματα · από σήμερα και μετά' : '')));
+    if (!list.length) { v.append(h('div', { class: 'empty' }, '✓ Δεν υπάρχει κανένα αίτημα σε αναμονή.')); return; }
+    let cur = null, group = null;
+    for (const r of list) {
+      if (r.res_date !== cur) {
+        cur = r.res_date;
+        v.append(h('button', { class: 'pend-day', onclick: () => { S.view = 'list'; setDate(r.res_date); renderTabs(); } }, L.dayName(r.res_date) + ' ' + L.prettyDate(r.res_date), h('small', null, 'άνοιγμα ημέρας ›')));
+        group = h('div', { class: 'time-group' }); v.append(group);
+      }
+      group.append(resCard(r));
+    }
   }
 
   /* ---------- Λίστα ---------- */
