@@ -1,7 +1,7 @@
 /* Service worker: η εφαρμογή ανοίγει γρήγορα και φορτώνει ακόμα κι αν πέσει στιγμιαία το internet.
    Τα αρχεία της εφαρμογής φέρνονται πάντα πρώτα από το δίκτυο (για να έρχονται οι ενημερώσεις αμέσως)
    και μόνο αν δεν υπάρχει σύνδεση χρησιμοποιείται το αντίγραφο. Τα δεδομένα (Supabase) δεν αποθηκεύονται. */
-const CACHE = 'kratiseis-v2.7.0';
+const CACHE = 'kratiseis-v2.7.1';
 const SHELL = [
   './', 'index.html', 'styles.css', 'theme.js', 'config.js', 'logic.js', 'store.js', 'floor.js', 'app.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/badge-96.png', 'icons/mark.svg', 'icons/logo.svg', 'icons/favicon.svg'
@@ -36,7 +36,7 @@ self.addEventListener('fetch', e => {
     return;
   }
   // αρχεία εφαρμογής: πρώτα δίκτυο, αλλιώς cache
-  e.respondWith(fetch(req).then(res => {
+  e.respondWith(fetch(req, { cache: 'no-cache' }).then(res => {
     if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
     return res;
   }).catch(() => caches.match(req, { ignoreSearch: true }).then(hit => hit || caches.match('index.html'))));
