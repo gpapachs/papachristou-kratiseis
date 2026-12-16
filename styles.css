@@ -499,6 +499,13 @@ input[type=checkbox] { accent-color: var(--accent); width: 18px; height: 18px; }
 .fp-table.reserved text.l2 { fill: var(--t-busy-ink); }
 .fp-table.free text.l2 { fill: var(--t-free-ink); }
 .fp-table.inactive { opacity: .5; }
+.fp-table.spare .fp-tbody { stroke-dasharray: 6 4; }
+.fp-table.spare.free .fp-tbody { fill: var(--mist); stroke: var(--line-2); }
+.fp-table.spare.free .fp-chair { fill: var(--line-2); }
+.fp-table.spare text.l2 { fill: var(--ink-3, #64748b); }
+.fp-table.fin .fp-tbody, .fp-table.fin-dark .fp-tbody { stroke: #3f3f46; }
+.fp-table.fin text { paint-order: stroke; stroke: rgba(255,255,255,.7); stroke-width: 3px; }
+.fp-table.fin-dark text, .fp-table.fin-dark text.l2 { fill: #fff; paint-order: stroke; stroke: rgba(0,0,0,.35); stroke-width: 3px; }
 .fp-table.inactive .fp-tbody { fill: var(--mist); stroke-dasharray: 6 5; }
 .fp-stage .fp-table:hover .fp-tbody { stroke-width: 3; }
 .fp-stage.assigning .fp-table.cannot { opacity: .35; }

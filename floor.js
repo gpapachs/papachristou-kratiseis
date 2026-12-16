@@ -31,6 +31,48 @@
   };
   const ZONE_COLORS = { lav: 'Λιλά', peach: 'Ροδακινί', mint: 'Μέντα', sky: 'Γαλάζιο', rose: 'Ροζ', butter: 'Κίτρινο' };
 
+  /* ---------- Εμφάνιση από το Πλάνο του back office (res_settings): εφεδρικά, σχέδιο τραπεζιού, δάπεδο ---------- */
+  let SREF = null;
+  const LOOK = () => {
+    const st = (SREF && SREF.settings) || {};
+    return { fin: st.table_finish || {}, spare: new Set((st.spare_tables || []).map(Number)), floors: st.area_floors || {} };
+  };
+  const FIN_TXT = { walnut: '#fff', black: '#fff', barrel: '#fff', green: '#fff', teal: '#fff', red: '#fff', blue: '#fff' };
+  const FIN_COL = { none: '#ffffff', oak: '#d4a56a', walnut: '#6b4226', marble: '#f4f4f2', black: '#1f2937', metal: '#9ca3af', barrel: '#8b5a2b', picnic: '#b7895a', cement: '#e8e2d6', green: '#3f7d5a', teal: '#3d6b70', red: '#b91c1c', blue: '#1e40af', yellow: '#d9a521', pink: '#f9a8d4' };
+  function pat(id, w, h, bg, kids) { return `<pattern id="${id}" width="${w}" height="${h}" patternUnits="userSpaceOnUse"><rect width="${w}" height="${h}" fill="${bg}"/>${kids}</pattern>`; }
+  function finishDefs() {
+    return pat('kf_oak', 80, 14, '#d4a56a', '<path d="M0 7 C20 4 40 10 80 6 M0 13H80" stroke="#b9874c" stroke-width="1.2" fill="none"/>') +
+      pat('kf_walnut', 80, 14, '#6b4226', '<path d="M0 6 C25 9 50 3 80 7 M0 13H80" stroke="#4e2f19" stroke-width="1.4" fill="none"/>') +
+      pat('kf_marble', 60, 60, '#f4f4f2', '<path d="M0 18 C15 10 25 30 40 22 S55 40 60 34 M5 50 C20 44 35 56 58 48" stroke="#c9c9c3" stroke-width="1.1" fill="none"/>') +
+      pat('kf_metal', 6, 6, '#9ca3af', '<circle cx="3" cy="3" r="1" fill="#6b7280"/>') +
+      pat('kf_barrel', 16, 16, '#8b5a2b', '<path d="M0 8H16" stroke="#6b4220" stroke-width="1"/>') +
+      pat('kf_picnic', 30, 30, '#b7895a', '<path d="M0 0V30" stroke="#7c5532" stroke-width="3"/>') +
+      pat('kf_cement', 40, 40, '#e8e2d6', '<path d="M40 0H0V40" fill="none" stroke="#c7bca8" stroke-width="1.5"/><path d="M20 6L34 20L20 34L6 20Z" fill="#5f7d8c" opacity=".45"/><circle cx="20" cy="20" r="4" fill="#c9785b" opacity=".7"/>');
+  }
+  function floorPattern(id, k) {
+    switch (k) {
+      case 'terrazzo': {
+        let r = 7; const rnd = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
+        const cols = ['#6b7280', '#a8a29e', '#57534e', '#d6d3d1', '#9ca3af', '#78716c'];
+        let dots = ''; for (let i = 0; i < 46; i++) dots += `<ellipse cx="${(rnd() * 120).toFixed(1)}" cy="${(rnd() * 120).toFixed(1)}" rx="${(0.6 + rnd() * 1.8).toFixed(1)}" ry="${(0.5 + rnd() * 1.3).toFixed(1)}" fill="${cols[i % cols.length]}"/>`;
+        return pat(id, 120, 120, '#f1ede4', dots + '<path d="M120 0H0V120M60 0V120M0 60H120" fill="none" stroke="#d9d3c7" stroke-width="1.5"/>');
+      }
+      case 'tile': return pat(id, 40, 40, '#fbfbfa', '<path d="M40 0H0V40" fill="none" stroke="#d6d3d1" stroke-width="2"/>');
+      case 'tile_big': return pat(id, 80, 80, '#efe6d6', '<path d="M80 0H0V80" fill="none" stroke="#cdbfa6" stroke-width="2"/>');
+      case 'marble': return pat(id, 120, 120, '#f4f4f2', '<path d="M120 0H0V120" fill="none" stroke="#d4d4d0" stroke-width="1.5"/><path d="M5 30 C35 20 50 55 85 40 S115 70 118 60 M10 95 C40 80 60 110 100 92" fill="none" stroke="#cfcfc9" stroke-width="1.2"/>');
+      case 'checker': return pat(id, 60, 60, '#f5f5f4', '<rect width="30" height="30" fill="#3f3f46"/><rect x="30" y="30" width="30" height="30" fill="#3f3f46"/>');
+      case 'terracotta': return pat(id, 50, 50, '#d9825b', '<path d="M50 0H0V50" fill="none" stroke="#b8643f" stroke-width="3"/>');
+      case 'hex': return pat(id, 42, 72.75, '#f3efe7', '<path d="M21 0L42 12.1V36.4L21 48.5L0 36.4V12.1Z M21 48.5V72.75 M0 36.4L-21 48.5 M42 36.4L63 48.5" fill="none" stroke="#c9bfae" stroke-width="2"/>');
+      case 'wood': return pat(id, 240, 60, '#c89b6d', '<path d="M0 0H240M0 20H240M0 40H240M80 0V20M200 20V40M40 40V60M160 0V20" stroke="#a87a4e" stroke-width="2" fill="none"/>');
+      case 'herring': return pat(id, 40, 40, '#c08d5e', '<path d="M0 40L40 0M-10 10L10 -10M30 50L50 30M0 0L20 20M20 20L40 40M-20 20L0 40M20 -20L40 0" stroke="#9c6b40" stroke-width="2" fill="none"/>');
+      case 'cement': return pat(id, 60, 60, '#e8e2d6', '<path d="M60 0H0V60" fill="none" stroke="#c7bca8" stroke-width="2"/><path d="M30 8L52 30L30 52L8 30Z" fill="#9fb3a8" opacity=".55"/><circle cx="30" cy="30" r="7" fill="#c9785b" opacity=".6"/>');
+      case 'stone': return pat(id, 90, 90, '#d6d0c4', '<path d="M0 0L35 3L42 30L12 40L0 30ZM42 30L80 22L90 45L60 60L45 50ZM12 40L45 50L40 85L5 80ZM60 60L90 45V90H40ZM35 3L90 0V22L80 22L42 30Z" fill="#cbc4b5" stroke="#a8a091" stroke-width="2"/>');
+      case 'deck': return pat(id, 200, 24, '#a47551', '<path d="M0 0H200M0 12H200M60 0V12M150 12V24" stroke="#7c5536" stroke-width="2" fill="none"/>');
+      case 'grass': return pat(id, 30, 30, '#9cc98a', '<path d="M5 25l2-7 2 7M18 12l2-7 2 7M24 28l1.5-5 1.5 5" stroke="#6ea65a" stroke-width="1.5" fill="none"/>');
+    }
+    return '';
+  }
+
   function defaultSize(seats) {
     if (seats <= 2) return { w: 60, h: 60 };
     if (seats <= 4) return { w: 80, h: 80 };
@@ -65,22 +107,30 @@
     return out.join('');
   }
 
-  function tableBody(t) {
+  function tableBody(t, fin) {
     const w = +t.w || 80, h = +t.h || 80;
-    return (t.shape === 'round' || t.shape === 'oval' || t.shape === 'stool')
-      ? `<ellipse class="fp-tbody" cx="0" cy="0" rx="${w / 2}" ry="${h / 2}"/>`
-      : `<rect class="fp-tbody" x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="12"/>`;
+    const st = fin && fin !== 'none' && FIN_COL[fin] ? ` style="fill:${['oak', 'walnut', 'marble', 'metal', 'barrel', 'picnic', 'cement'].includes(fin) ? 'url(#kf_' + fin + ')' : FIN_COL[fin]}"` : '';
+    if (t.shape === 'round' || t.shape === 'oval' || t.shape === 'stool')
+      return `<ellipse class="fp-tbody" cx="0" cy="0" rx="${w / 2}" ry="${h / 2}"${st}/>` +
+        (fin === 'barrel' ? `<ellipse cx="0" cy="0" rx="${w / 2 - 6}" ry="${h / 2 - 6}" fill="none" stroke="#3f3f46" stroke-width="3" pointer-events="none"/>` : '');
+    return `<rect class="fp-tbody" x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="12"${st}/>`;
   }
 
   let TROT = 0;   // αντιστροφή περιστροφής για τα κείμενα όταν η κάτοψη είναι γυρισμένη (κινητό σε κάθετη θέση)
   const trot = (x, y) => TROT ? ` transform="rotate(${TROT}${x != null ? ' ' + x + ' ' + y : ''})"` : '';
   function tableSvg(t, cls, line2, key) {
     const w = +t.w || 80, h = +t.h || 80;
+    const lk = LOOK(), spare = lk.spare.has(Number(t.id));
+    const free = /(^|\s)free(\s|$)/.test(cls || '') && !/picked/.test(cls || '');
+    const fin = free ? lk.fin[t.id] : null;
+    if (spare) { cls = (cls || '') + ' spare'; if (free && line2) line2 = 'εφεδρ. · ' + line2; }
+    if (fin && FIN_TXT[fin]) cls += ' fin-dark';
+    else if (fin && fin !== 'none') cls += ' fin';
     const fs = clamp(Math.min(w, h) * 0.24, 12, 20);
     const maxChars = Math.max(4, Math.floor(w / 7.2));
     const l2 = line2 ? (line2.length > maxChars ? line2.slice(0, maxChars - 1) + '…' : line2) : '';
     return `<g class="fp-item fp-table ${cls || ''}" data-k="${key || 't:' + t.id}" transform="translate(${t.x} ${t.y})">` +
-      `<g transform="rotate(${+t.rot || 0})">${chairsSvg(t)}${tableBody(t)}</g>` +
+      `<g transform="rotate(${+t.rot || 0})">${chairsSvg(t)}${tableBody(t, fin)}</g>` +
       `<g${trot()}><text class="l1" y="${l2 ? -fs * 0.38 : 0}" font-size="${fs}">${esc(t.name)}</text>` +
       (l2 ? `<text class="l2" y="${fs * 0.62}" font-size="${clamp(fs * 0.62, 10, 13)}">${esc(l2)}</text>` : '') +
       `</g></g>`;
@@ -125,6 +175,11 @@
       case 'kitchen': case 'cashier': case 'wc':
         return `<rect class="fp-bar" x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="10"/>` +
           `<text class="fp-dtext"${trot()} font-size="${clamp(Math.min(w, h) * 0.22, 11, 20)}">${esc(d.text || ({ kitchen: 'Κουζίνα', cashier: 'Ταμείο', wc: 'WC' })[d.type])}</text>`;
+      case 'greenwall': { let o = `<rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="4" fill="#4d7c0f" stroke="#365314" stroke-width="1.5"/>`; const n = Math.max(2, Math.floor(w / 14)); for (let i = 0; i < n; i++) o += `<circle cx="${-w / 2 + 7 + i * 14}" cy="${i % 2 ? -h / 6 : h / 6}" r="${Math.min(6, h / 3)}" fill="${i % 5 === 2 ? '#dc2626' : '#84cc16'}"/>`; return o; }
+      case 'mirror': return `<rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="#e0f2fe" stroke="#64748b" stroke-width="2"/>`;
+      case 'slats': { let o = `<rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" fill="#c8a165" stroke="#8a6232" stroke-width="1.5"/>`; for (let i = 0; i < Math.floor(w / 8); i++) o += `<line x1="${-w / 2 + 4 + i * 8}" y1="${-h / 2}" x2="${-w / 2 + 4 + i * 8}" y2="${h / 2}" stroke="#8a6232" stroke-width="1"/>`; return o; }
+      case 'shelf': return `<rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="3" fill="#e7d7bf" stroke="#1f2937" stroke-width="3"/>` +
+        `<text class="fp-dtext"${trot()} font-size="${clamp(h * 0.4, 10, 16)}">${esc(d.text || 'Ράφια')}</text>`;
       case 'column': return `<rect class="fp-wall" x="${-w / 2}" y="${-w / 2}" width="${w}" height="${w}" rx="4"/>`;
       case 'label': return `<rect class="fp-hit" x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}"/>` +
         `<text class="fp-ltext"${trot()} font-size="${clamp(h * 0.7, 10, 60)}">${esc(d.text)}</text>`;
@@ -137,8 +192,10 @@
 
   function floorSvg(area, grid) {
     const W = area.width, H = area.height;
-    return (grid ? `<defs><pattern id="fpgrid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M 20 0 L 0 0 0 20" class="fp-gridline"/></pattern></defs>` : '') +
-      `<rect class="fp-floor" x="0" y="0" width="${W}" height="${H}" rx="24"/>` +
+    const fk = LOOK().floors[area.id] || 'plain', fid = 'kfl_' + String(area.id).replace(/\W/g, '_') + '_' + fk;
+    const fp = fk !== 'plain' ? floorPattern(fid, fk) : '';
+    return `<defs>${finishDefs()}${fp}${grid ? `<pattern id="fpgrid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M 20 0 L 0 0 0 20" class="fp-gridline"/></pattern>` : ''}</defs>` +
+      `<rect class="fp-floor" x="0" y="0" width="${W}" height="${H}" rx="24"${fp ? ` style="fill:url(#${fid})"` : ''}/>` +
       (grid ? `<rect x="0" y="0" width="${W}" height="${H}" rx="24" fill="url(#fpgrid)" pointer-events="none"/>` : '');
   }
 
@@ -189,6 +246,7 @@
   /* ===================================================================== */
   window.FloorPlan = function (api) {
     const { S, L, h, svg, IC, toast, confirmBox } = api;
+    SREF = S;
 
     /* ---------- Ζωντανή κάτοψη ---------- */
     function defaultTime(slots) {
