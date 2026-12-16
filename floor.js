@@ -43,7 +43,8 @@
   function chairsSvg(t) {
     const n = clamp(+t.seats || 0, 0, 20), w = +t.w || 80, h = +t.h || 80, out = [];
     if (!n) return '';
-    if (t.shape === 'round') {
+    if (t.shape === 'stool') return '';
+    if (t.shape === 'round' || t.shape === 'oval') {
       const rx = w / 2 + 11, ry = h / 2 + 11;
       for (let i = 0; i < n; i++) {
         const a = -Math.PI / 2 + i * 2 * Math.PI / n;
@@ -66,7 +67,7 @@
 
   function tableBody(t) {
     const w = +t.w || 80, h = +t.h || 80;
-    return t.shape === 'round'
+    return (t.shape === 'round' || t.shape === 'oval' || t.shape === 'stool')
       ? `<ellipse class="fp-tbody" cx="0" cy="0" rx="${w / 2}" ry="${h / 2}"/>`
       : `<rect class="fp-tbody" x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="12"/>`;
   }
@@ -121,6 +122,10 @@
       case 'zone': return `<rect class="fp-zone z-${esc(d.color || 'mint')}" x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="20"/>` +
         (TROT ? `<text class="fp-ztext" x="${-w / 2 + 24}" y="${h / 2 - 16}"${trot(-w / 2 + 24, h / 2 - 16)} font-size="15">${esc(d.text)}</text>`
               : `<text class="fp-ztext" x="${-w / 2 + 16}" y="${-h / 2 + 24}" font-size="15">${esc(d.text)}</text>`);
+      case 'kitchen': case 'cashier': case 'wc':
+        return `<rect class="fp-bar" x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="10"/>` +
+          `<text class="fp-dtext"${trot()} font-size="${clamp(Math.min(w, h) * 0.22, 11, 20)}">${esc(d.text || ({ kitchen: 'Κουζίνα', cashier: 'Ταμείο', wc: 'WC' })[d.type])}</text>`;
+      case 'column': return `<rect class="fp-wall" x="${-w / 2}" y="${-w / 2}" width="${w}" height="${w}" rx="4"/>`;
       case 'label': return `<rect class="fp-hit" x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}"/>` +
         `<text class="fp-ltext"${trot()} font-size="${clamp(h * 0.7, 10, 60)}">${esc(d.text)}</text>`;
     }

@@ -296,7 +296,7 @@
   }
 
   /* Χωρητικότητα: αυτόματα = θέσεις όλων των ενεργών τραπεζιών (εκτός αν ο διαχειριστής βάλει δικό του αριθμό) */
-  function seatsTotal() { return S.tables.filter(t => t.active !== false).reduce((s, t) => s + (+t.seats || 0), 0); }
+  function seatsTotal() { const sp = new Set((S.settings.spare_tables || []).map(Number)); return S.tables.filter(t => t.active !== false && !sp.has(Number(t.id))).reduce((s, t) => s + (+t.seats || 0), 0); }
   function applyCapacity() {
     const seats = seatsTotal();
     if (!S.settings.capacity_manual && seats > 0) S.settings.max_covers_per_slot = seats;
