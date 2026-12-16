@@ -1,7 +1,7 @@
 /* Κρατήσεις — Ψητοπωλείο Παπαχρήστου */
 (function () {
   'use strict';
-  const VERSION = '2.7.2';
+  const VERSION = '2.7.3';
   const L = window.Logic;
 
   const DEFAULT_SETTINGS = {

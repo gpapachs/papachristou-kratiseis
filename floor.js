@@ -123,7 +123,7 @@
     const lk = LOOK(), spare = lk.spare.has(Number(t.id));
     const free = /(^|\s)free(\s|$)/.test(cls || '') && !/picked/.test(cls || '');
     const fin = free ? lk.fin[t.id] : null;
-    if (spare) { cls = (cls || '') + ' spare'; if (free && line2) line2 = 'εφεδρ. · ' + line2; }
+    if (spare) { cls = (cls || '') + ' spare'; if (free && line2) line2 = 'εφεδρικό'.length * 7.2 <= w ? 'εφεδρικό' : 'εφεδρ.'; }
     if (fin && FIN_TXT[fin]) cls += ' fin-dark';
     else if (fin && fin !== 'none') cls += ' fin';
     const fs = clamp(Math.min(w, h) * 0.24, 12, 20);
@@ -360,7 +360,8 @@
       });
 
       // πλαϊνό
-      const free = mine.filter(t => states.get(t.id).cls === 'free');
+      const spareSet = LOOK().spare;
+      const free = mine.filter(t => states.get(t.id).cls === 'free' && !spareSet.has(Number(t.id)));
       const freeSeats = free.reduce((s, t) => s + (+t.seats || 0), 0);
       const busy = mine.filter(t => ['reserved', 'seated'].includes(states.get(t.id).cls));
       const pax = new Set(); busy.forEach(t => pax.add(states.get(t.id).res.id));
